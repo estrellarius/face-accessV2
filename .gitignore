@@ -1,0 +1,7 @@
+faces/
+__pycache__/
+*.pyc
+data/
+logs/
+*.db
+.env
