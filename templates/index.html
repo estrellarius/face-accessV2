@@ -57,7 +57,15 @@
                             <tr class="
                                 {% if log.result == 'granted' %}table-success
                                 {% elif log.result == 'denied' %}table-danger
-                                {% else %}table-secondary{% endif %}">
+                                {% else %}table-secondary{% endif %}
+                                {% if log.snapshot %} cursor-pointer{% endif %}"
+                                {% if log.snapshot %}
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#snapModal"
+                                    data-snap="/snapshots/{{ log.snapshot }}"
+                                    data-label="{{ log.name or 'неизвестный' }} | {{ '%.3f'|format(log.distance) if log.distance else '' }}"
+                                    style="cursor:pointer"
+                                {% endif %}>
                                 <td class="small">{{ log.created_at }}</td>
                                 <td>{{ log.name or "—" }}</td>
                                 <td>{{ "%.3f"|format(log.distance) if log.distance else "—" }}</td>
@@ -87,5 +95,28 @@
     </div>
 </div>
 
+<!-- Модалка снимка -->
+<div class="modal fade" id="snapModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="snapLabel"></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0 text-center bg-dark">
+                <img id="snapImg" src="" class="img-fluid" alt="снимок">
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    document.getElementById('snapModal').addEventListener('show.bs.modal', function(e) {
+        var row = e.relatedTarget;
+        document.getElementById('snapImg').src   = row.dataset.snap;
+        document.getElementById('snapLabel').textContent = row.dataset.label;
+    });
+</script>
 </body>
 </html>

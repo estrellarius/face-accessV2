@@ -15,4 +15,9 @@ COPY . .
 
 RUN mkdir -p logs data known_faces
 
+RUN python - <<'EOF'
+from deepface import DeepFace
+DeepFace.build_model("SFace")
+EOF
+
 CMD ["gunicorn", "--config", "gunicorn.conf.py", "app:app"]
