@@ -1,0 +1,26 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Данные — монтируются как тома
+data/
+logs/
+known_faces/
+*.db
+*.log
+
+# Секреты
+.env
+.env.*
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Git
+.git/
+.gitignore

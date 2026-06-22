@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Журнал событий{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+    <!-- Фильтры -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header">Фильтры</div>
+        <div class="card-body">
+            <form method="GET" action="/logs/" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Сотрудник</label>
+                    <select name="user_id" class="form-select">
+                        <option value="">все</option>
+                        {% for u in users %}
+                        <option value="{{ u.id }}"
+                                {% if filters.user_id == u.id %}selected{% endif %}>
+                            {{ u.full_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Результат</label>
+                    <select name="decision" class="form-select">
+                        <option value="">все</option>
+                        <option value="allowed"
+                                {% if filters.decision == 'allowed' %}selected{% endif %}>разрешён</option>
+                        <option value="denied"
+                                {% if filters.decision == 'denied' %}selected{% endif %}>отказан</option>
+                        <option value="unknown"
+                                {% if filters.decision == 'unknown' %}selected{% endif %}>неизвестен</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">От</label>
+                    <input type="datetime-local" name="from"
+                           value="{{ filters['from'] or '' }}" class="form-control">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">До</label>
+                    <input type="datetime-local" name="to"
+                           value="{{ filters['to'] or '' }}" class="form-control">
+                </div>
+                <div class="col-md-1">
+                    <label class="form-label">Лимит</label>
+                    <input type="number" name="limit"
+                           value="{{ filters.limit or 100 }}" class="form-control">
+                </div>
+                <div class="col-md-2 d-flex align-items-end gap-2">
+                    <button type="submit" class="btn btn-primary">применить</button>
+                    <a href="/logs/" class="btn btn-outline-secondary">сброс</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Таблица событий -->
+    <div class="card shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>Журнал событий</span>
+            <span class="badge bg-secondary">{{ logs|length }} записей</span>
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Время</th>
+                        <th>ФИО</th>
+                        <th>Дистанция</th>
+                        <th>Инференс</th>
+                        <th>Результат</th>
+                        <th>Камера</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr class="
+                        {% if log.decision == 'allowed' %}table-success
+                        {% elif log.decision == 'denied' %}table-danger
+                        {% else %}table-secondary{% endif %}"
+                        {% if log.frame_path %}
+                            data-bs-toggle="modal"
+                            data-bs-target="#snapModal"
+                            data-snap="/snapshots/{{ log.frame_path }}"
+                            data-label="{{ log.full_name or 'неизвестный' }} | {{ log.timestamp }}"
+                            style="cursor:pointer"
+                        {% endif %}>
+                        <td class="small">{{ log.timestamp }}</td>
+                        <td>{{ log.full_name or "—" }}</td>
+                        <td>{{ "%.3f"|format(log.distance) if log.distance else "—" }}</td>
+                        <td>{{ log.inference_ms if log.inference_ms else "—" }} мс</td>
+                        <td>
+                            {% if log.decision == 'allowed' %}
+                                <span class="badge bg-success">разрешён</span>
+                            {% elif log.decision == 'denied' %}
+                                <span class="badge bg-danger">отказан</span>
+                            {% else %}
+                                <span class="badge bg-secondary">неизвестен</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ log.camera_id }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-3">
+                            По фильтру записей нет
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- Модалка снимка -->
+<div class="modal fade" id="snapModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="snapLabel"></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0 text-center bg-dark">
+                <img id="snapImg" src="" class="img-fluid" alt="снимок">
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('snapModal').addEventListener('show.bs.modal', function(e) {
+    const row = e.relatedTarget;
+    document.getElementById('snapImg').src = row.dataset.snap;
+    document.getElementById('snapLabel').textContent = row.dataset.label;
+});
+</script>
+{% endblock %}

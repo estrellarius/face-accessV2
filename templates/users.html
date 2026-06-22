@@ -1,85 +1,99 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Пользователи</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="bg-light">
+{% extends "base.html" %}
+{% block title %}Сотрудники{% endblock %}
 
-<nav class="navbar navbar-dark bg-dark px-4">
-    <span class="navbar-brand">Система контроля доступа</span>
-    <div>
-        <a href="/" class="btn btn-outline-light btn-sm me-2">Монитор</a>
-        <a href="/users" class="btn btn-outline-light btn-sm">Пользователи</a>
-    </div>
-</nav>
-
+{% block content %}
 <div class="container mt-4">
 
-    <!-- форма регистрации -->
+    <!-- Форма регистрации -->
     <div class="card shadow-sm mb-4">
-        <div class="card-header">Добавить пользователя</div>
+        <div class="card-header">Регистрация нового сотрудника</div>
         <div class="card-body">
-            <form action="/api/register" method="POST" enctype="multipart/form-data"
-                  class="row g-3">
-                <div class="col-md-4">
-                    <label class="form-label">Имя</label>
-                    <input type="text" name="name" class="form-control"
-                           placeholder="Иванов Иван" required>
-                </div>
+            <form action="/users/" method="POST" enctype="multipart/form-data"
+                  class="row g-3" id="register-form">
                 <div class="col-md-5">
-                    <label class="form-label">Фото (чёткое, фронтальное)</label>
-                    <input type="file" name="photo" class="form-control"
-                           accept="image/*" required>
+                    <label class="form-label">ФИО</label>
+                    <input type="text" name="full_name" class="form-control"
+                           placeholder="Иванов Иван Иванович" required>
                 </div>
-                <div class="col-md-3 d-flex align-items-end">
-                    <button type="submit" class="btn btn-primary w-100">
-                        Зарегистрировать
-                    </button>
+                <div class="col-md-3">
+                    <label class="form-label">Отдел</label>
+                    <input type="text" name="department" class="form-control"
+                           placeholder="Разработка">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Фото (чёткое, фронтальное)</label>
+                    <input type="file" name="photo" id="photo-input"
+                           class="form-control" accept="image/*" required>
+                </div>
+
+                <div class="col-12" id="photo-preview" style="display:none;">
+                    <div class="d-flex align-items-start gap-3 mt-2">
+                        <img id="preview-img" alt="превью"
+                             style="max-height:200px; max-width:200px; border-radius:6px; object-fit:cover;">
+                        <div id="detection-status" class="small text-muted">проверка...</div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary">Зарегистрировать</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- список пользователей -->
+    <!-- Список сотрудников -->
     <div class="card shadow-sm">
-        <div class="card-header">
-            Зарегистрированные пользователи
-            <span class="badge bg-secondary ms-2">{{ users|length }}</span>
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>Зарегистрированные сотрудники</span>
+            <span class="badge bg-secondary">{{ users|length }}</span>
         </div>
         <div class="card-body p-0">
             <table class="table table-hover mb-0">
                 <thead class="table-dark">
                     <tr>
                         <th>ID</th>
-                        <th>Имя</th>
-                        <th>Дата регистрации</th>
+                        <th>ФИО</th>
+                        <th>Отдел</th>
+                        <th class="text-center">Эталонов</th>
+                        <th>Зарегистрирован</th>
+                        <th>Статус</th>
                         <th></th>
                     </tr>
                 </thead>
                 <tbody>
-                    {% for user in users %}
-                    <tr>
-                        <td class="text-muted">{{ user.id }}</td>
-                        <td>{{ user.name }}</td>
-                        <td class="small text-muted">{{ user.created_at }}</td>
+                    {% for u in users %}
+                    <tr class="{{ 'table-secondary' if not u.is_active }}">
+                        <td class="text-muted">{{ u.id }}</td>
+                        <td>{{ u.full_name }}</td>
+                        <td>{{ u.department or '—' }}</td>
+                        <td class="text-center">{{ u.vector_count }}</td>
+                        <td class="small text-muted">{{ u.registered_at }}</td>
                         <td>
-                            <form action="/api/delete_user/{{ user.id }}"
-                                  method="POST"
-                                  onsubmit="return confirm('Удалить {{ user.name }}?')">
-                                <button type="submit"
-                                        class="btn btn-outline-danger btn-sm">
-                                    Удалить
+                            {% if u.is_active %}
+                                <span class="badge bg-success">активен</span>
+                            {% else %}
+                                <span class="badge bg-warning text-dark">заблокирован</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <form action="/users/{{ u.id }}/disable" method="POST" class="d-inline">
+                                <button type="submit" class="btn btn-outline-secondary btn-sm">
+                                    {% if u.is_active %}заблокировать{% else %}разблокировать{% endif %}
+                                </button>
+                            </form>
+                            <form action="/users/{{ u.id }}/delete" method="POST"
+                                  class="d-inline"
+                                  onsubmit="return confirm('Удалить {{ u.full_name }}?')">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                    удалить
                                 </button>
                             </form>
                         </td>
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="4" class="text-center text-muted py-3">
-                            Пользователей нет
+                        <td colspan="7" class="text-center text-muted py-3">
+                            Сотрудников ещё нет
                         </td>
                     </tr>
                     {% endfor %}
@@ -89,6 +103,50 @@
     </div>
 
 </div>
+{% endblock %}
 
-</body>
-</html>
+{% block scripts %}
+<script>
+// Превью фото + AJAX-проверка детекции через /api/v1/recognize (диплом 2.4)
+const photoInput = document.getElementById('photo-input');
+const previewBlock = document.getElementById('photo-preview');
+const previewImg = document.getElementById('preview-img');
+const statusDiv = document.getElementById('detection-status');
+
+photoInput.addEventListener('change', async () => {
+    const file = photoInput.files[0];
+    if (!file) return;
+
+    previewBlock.style.display = 'block';
+    previewImg.src = URL.createObjectURL(file);
+    statusDiv.className = 'small text-muted';
+    statusDiv.textContent = 'проверка лица...';
+
+    const fd = new FormData();
+    fd.append('photo', file);
+
+    try {
+        const r = await fetch('/api/v1/recognize', { method: 'POST', body: fd });
+        const data = await r.json();
+
+        if (data.decision === 'no_face') {
+            statusDiv.className = 'small text-danger';
+            statusDiv.textContent = '✗ лицо не обнаружено — выберите другое фото';
+        } else if (data.decision === 'allowed') {
+            statusDiv.className = 'small text-warning';
+            statusDiv.textContent =
+                `⚠ лицо похоже на ${data.full_name} (distance ${data.distance}). Возможно, дубликат.`;
+        } else if (data.decision === 'denied') {
+            statusDiv.className = 'small text-success';
+            statusDiv.textContent = '✓ лицо обнаружено, можно регистрировать';
+        } else {
+            statusDiv.className = 'small text-secondary';
+            statusDiv.textContent = `результат: ${data.decision}`;
+        }
+    } catch (e) {
+        statusDiv.className = 'small text-danger';
+        statusDiv.textContent = 'ошибка проверки: ' + e.message;
+    }
+});
+</script>
+{% endblock %}

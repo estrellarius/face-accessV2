@@ -1,0 +1,30 @@
+% extends "base.html" %}
+{% block title %}Вход{% endblock %}
+ 
+{% block content %}
+<div class="container mt-5" style="max-width: 400px;">
+    <div class="card shadow-sm">
+        <div class="card-header text-center">Вход в систему</div>
+        <div class="card-body">
+            {% if error %}
+            <div class="alert alert-danger small mb-3">{{ error }}</div>
+            {% endif %}
+            <form method="POST" action="/login{% if request.args.get('next') %}?next={{ request.args.get('next') }}{% endif %}">
+                <div class="mb-3">
+                    <label class="form-label">Логин</label>
+                    <input type="text" name="username"
+                           value="{{ username or '' }}"
+                           class="form-control" required autofocus>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Пароль</label>
+                    <input type="password" name="password"
+                           class="form-control" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Войти</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+ 

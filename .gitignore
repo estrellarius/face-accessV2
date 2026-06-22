@@ -1,8 +1,26 @@
-faces/
-faces_gpu/
+# Python
+venv/
+.venv/
 __pycache__/
 *.pyc
+.pytest_cache/
+face_access/
+.face_access/
+
+# Данные (растут со временем, секретны)
 data/
 logs/
+known_faces/
 *.db
+*.log
+
+# Переменные окружения с паролями
 .env
+.env.*
+!.env.example
+
+# IDE
+.idea/
+.vscode/
+*.swp
+.DS_Store

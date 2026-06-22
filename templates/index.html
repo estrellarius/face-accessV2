@@ -1,53 +1,40 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Контроль доступа</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="bg-light">
+{% extends "base.html" %}
+{% block title %}Контроль доступа{% endblock %}
 
-<nav class="navbar navbar-dark bg-dark px-4">
-    <span class="navbar-brand">Система контроля доступа</span>
-    <div>
-        <a href="/" class="btn btn-outline-light btn-sm me-2">Монитор</a>
-        <a href="/users" class="btn btn-outline-light btn-sm">Пользователи</a>
-    </div>
-</nav>
-
+{% block content %}
 <div class="container-fluid mt-4">
     <div class="row">
 
-        <!-- видеопоток -->
+        <!-- Видеопоток -->
         <div class="col-md-7">
             <div class="card shadow-sm">
-                <div class="card-header">Видеопоток</div>
-                <div class="card-body p-0">
-                    <img src="/video_feed"
-                         class="w-100"
-                         alt="видеопоток"
-                         style="display:block;">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>Видеопоток</span>
+                    <span id="status-indicator" class="badge bg-secondary">подключение...</span>
                 </div>
-                <div class="card-footer text-muted small">
-                    <a href="/api/health" target="_blank">Статус системы /api/health</a>
+                <div class="card-body p-0">
+                    <img src="/video_feed" class="w-100" alt="видеопоток" style="display:block;">
+                </div>
+                <div class="card-footer text-muted small d-flex justify-content-between">
+                    <a href="/api/v1/health" target="_blank">/api/v1/health</a>
+                    <span id="last-result">—</span>
                 </div>
             </div>
         </div>
 
-        <!-- журнал событий -->
+        <!-- Последние события -->
         <div class="col-md-5">
             <div class="card shadow-sm">
                 <div class="card-header d-flex justify-content-between align-items-center">
-                    Журнал событий
-                    <a href="/" class="btn btn-outline-secondary btn-sm">Обновить</a>
+                    <span>Последние события</span>
+                    <a href="/logs/" class="btn btn-outline-secondary btn-sm">полный журнал</a>
                 </div>
                 <div class="card-body p-0" style="max-height:520px; overflow-y:auto;">
                     <table class="table table-sm table-hover mb-0">
                         <thead class="table-dark sticky-top">
                             <tr>
                                 <th>Время</th>
-                                <th>Имя</th>
+                                <th>ФИО</th>
                                 <th>Дистанция</th>
                                 <th>Результат</th>
                             </tr>
@@ -55,34 +42,33 @@
                         <tbody>
                             {% for log in logs %}
                             <tr class="
-                                {% if log.result == 'granted' %}table-success
-                                {% elif log.result == 'denied' %}table-danger
-                                {% else %}table-secondary{% endif %}
-                                {% if log.snapshot %} cursor-pointer{% endif %}"
-                                {% if log.snapshot %}
+                                {% if log.decision == 'allowed' %}table-success
+                                {% elif log.decision == 'denied' %}table-danger
+                                {% else %}table-secondary{% endif %}"
+                                {% if log.frame_path %}
                                     data-bs-toggle="modal"
                                     data-bs-target="#snapModal"
-                                    data-snap="/snapshots/{{ log.snapshot }}"
-                                    data-label="{{ log.name or 'неизвестный' }} | {{ '%.3f'|format(log.distance) if log.distance else '' }}"
+                                    data-snap="/snapshots/{{ log.frame_path }}"
+                                    data-label="{{ log.full_name or 'неизвестный' }} | {{ log.timestamp }}"
                                     style="cursor:pointer"
                                 {% endif %}>
-                                <td class="small">{{ log.created_at }}</td>
-                                <td>{{ log.name or "—" }}</td>
+                                <td class="small">{{ log.timestamp }}</td>
+                                <td>{{ log.full_name or "—" }}</td>
                                 <td>{{ "%.3f"|format(log.distance) if log.distance else "—" }}</td>
                                 <td>
-                                    {% if log.result == 'granted' %}
+                                    {% if log.decision == 'allowed' %}
                                         <span class="badge bg-success">разрешён</span>
-                                    {% elif log.result == 'denied' %}
+                                    {% elif log.decision == 'denied' %}
                                         <span class="badge bg-danger">отказан</span>
                                     {% else %}
-                                        <span class="badge bg-secondary">нет лица</span>
+                                        <span class="badge bg-secondary">неизвестен</span>
                                     {% endif %}
                                 </td>
                             </tr>
                             {% else %}
                             <tr>
                                 <td colspan="4" class="text-center text-muted py-3">
-                                    Событий пока нет
+                                    События пока нет
                                 </td>
                             </tr>
                             {% endfor %}
@@ -95,7 +81,7 @@
     </div>
 </div>
 
-<!-- Модалка снимка -->
+<!-- Модалка снимка события -->
 <div class="modal fade" id="snapModal" tabindex="-1">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
@@ -109,14 +95,46 @@
         </div>
     </div>
 </div>
+{% endblock %}
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+{% block scripts %}
 <script>
-    document.getElementById('snapModal').addEventListener('show.bs.modal', function(e) {
-        var row = e.relatedTarget;
-        document.getElementById('snapImg').src   = row.dataset.snap;
-        document.getElementById('snapLabel').textContent = row.dataset.label;
-    });
+// Открытие модалки со снимком
+document.getElementById('snapModal').addEventListener('show.bs.modal', function(e) {
+    const row = e.relatedTarget;
+    document.getElementById('snapImg').src = row.dataset.snap;
+    document.getElementById('snapLabel').textContent = row.dataset.label;
+});
+
+// Polling /api/v1/status каждые 500 мс (диплом 2.4)
+async function pollStatus() {
+    try {
+        const r = await fetch('/api/v1/status');
+        if (!r.ok) return;
+        const data = await r.json();
+        const ind  = document.getElementById('status-indicator');
+        const last = document.getElementById('last-result');
+
+        if (data.decision === 'allowed') {
+            ind.className   = 'badge bg-success';
+            ind.textContent = data.full_name || 'распознан';
+            last.textContent = `distance ${data.distance} · inference ${data.inference_ms} мс`;
+        } else if (data.decision === 'denied') {
+            ind.className   = 'badge bg-danger';
+            ind.textContent = 'неопознан';
+            last.textContent = `distance ${data.distance}`;
+        } else if (data.decision === 'no_face') {
+            ind.className   = 'badge bg-secondary';
+            ind.textContent = 'нет лица';
+            last.textContent = '—';
+        } else {
+            ind.className   = 'badge bg-warning';
+            ind.textContent = data.decision;
+            last.textContent = '—';
+        }
+    } catch (e) { /* тихо */ }
+}
+setInterval(pollStatus, 500);
+pollStatus();
 </script>
-</body>
-</html>
+{% endblock %}

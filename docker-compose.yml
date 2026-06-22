@@ -1,0 +1,26 @@
+services:
+  face-access:
+    build: .
+    container_name: face-access
+    restart: unless-stopped
+    ports:
+      - "5000:8000"                   # снаружи :5000 → внутри gunicorn :8000
+    environment:
+      # Подставляются из .env (см. .env.example)
+      - RTSP_URL=${RTSP_URL}
+      - FLASK_SECRET_KEY=${FLASK_SECRET_KEY}
+      - AUTH_REQUIRED=1
+      - INITIAL_USERNAME=${INITIAL_USERNAME:-admin}
+      - INITIAL_PASSWORD=${INITIAL_PASSWORD}
+      - LOG_DIR=/var/log/app
+      - FACE_THRESHOLD=0.573
+    volumes:
+      # БД и снимки событий — переживают пересборку образа
+      - ./data:/opt/face-access/data
+      # Логи на хост — удобно смотреть и ротировать
+      - ./logs:/var/log/app
+      # Кеш весов SFace — выживает rebuild контейнера (named volume)
+      - deepface_models:/root/.deepface
+
+volumes:
+  deepface_models:
